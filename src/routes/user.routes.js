@@ -4,18 +4,36 @@ import { verifyToken, verifyRole } from "../middlewares/auth.middlewares.js";
 
 const router = express.Router();
 
-// লগইন করা ইউজারের ফ্রেশ ডেটা (রোল, সাবস্ক্রিপশন ইত্যাদি)
-router.get("/me", verifyToken, (req, res) => {
-  res.json({
-    success: true,
-    user: req.user,
-  });
+// লগইন করা ইউজারের ফ্রেশ ডেটা (রোল, সাবস্ক্রিপশন, ফোন, শহর ইত্যাদি)
+router.get("/me", verifyToken, async (req, res) => {
+  try {
+    const usersCollection = mongoose.connection.db.collection("users");
+    const filter = mongoose.Types.ObjectId.isValid(req.user.id)
+      ? { _id: new mongoose.Types.ObjectId(req.user.id) }
+      : { _id: req.user.id };
+
+    const dbUser = await usersCollection.findOne(filter);
+
+    res.json({
+      success: true,
+      user: {
+        ...req.user,
+        phone: dbUser?.phone || "",
+        city: dbUser?.city || "",
+      },
+    });
+  } catch (error) {
+    res.json({
+      success: true,
+      user: req.user,
+    });
+  }
 });
 
-// প্রোফাইল আপডেট (Role বা Subscription স্ট্যাটাস কখনোই আপডেট করা যাবে না)
-router.patch("/me", verifyToken, verifyRole("customer", "vendor", "admin"), async (req, res) => {
+// প্রোফাইল আপডেট হ্যান্ডলার (/me এবং /profile উভয় রাউটের জন্য)
+const updateProfileHandler = async (req, res) => {
   try {
-    const { name, image, businessName } = req.body;
+    const { name, image, businessName, phone, city } = req.body;
 
     if (!name || name.trim().length < 2) {
       return res.status(400).json({
@@ -33,6 +51,14 @@ router.patch("/me", verifyToken, verifyRole("customer", "vendor", "admin"), asyn
       updateFields.image = image;
     }
 
+    if (typeof phone === "string") {
+      updateFields.phone = phone.trim();
+    }
+
+    if (typeof city === "string") {
+      updateFields.city = city.trim();
+    }
+
     if (req.user.role === "vendor" && typeof businessName === "string") {
       updateFields.businessName = businessName.trim();
     }
@@ -47,12 +73,14 @@ router.patch("/me", verifyToken, verifyRole("customer", "vendor", "admin"), asyn
 
     res.json({
       success: true,
-      message: "Profile updated successfully",
+      message: "Profile updated successfully!",
       user: {
         id: updatedUser._id.toString(),
         email: updatedUser.email,
         name: updatedUser.name,
         image: updatedUser.image || "",
+        phone: updatedUser.phone || "",
+        city: updatedUser.city || "",
         role: updatedUser.role,
         isBlocked: Boolean(updatedUser.isBlocked),
         businessName: updatedUser.businessName || "",
@@ -67,6 +95,9 @@ router.patch("/me", verifyToken, verifyRole("customer", "vendor", "admin"), asyn
       error: error.message,
     });
   }
-});
+};
+
+router.patch("/me", verifyToken, verifyRole("customer", "vendor", "admin"), updateProfileHandler);
+router.patch("/profile", verifyToken, verifyRole("customer", "vendor", "admin"), updateProfileHandler);
 
 export default router;
