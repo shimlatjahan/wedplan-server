@@ -48,7 +48,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/admin", adminRoutes);
 
 
-// 404 Handler
+
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "API route not found" });
 });
