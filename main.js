@@ -5,7 +5,7 @@ import cookieParser from "cookie-parser";
 import { connectDB } from "./src/db.js";
 import userRoutes from "./src/routes/user.routes.js";
 import serviceRoutes from "./src/routes/service.routes.js";
-
+import bookingRoutes from "./src/routes/booking.routes.js";
 dotenv.config();
 
 const app = express();
@@ -39,6 +39,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/users", userRoutes);
 app.use("/api/services", serviceRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 // TODO (Next Steps): Routes এখানে যুক্ত হবে
 // app.use("/api/users", userRoutes);

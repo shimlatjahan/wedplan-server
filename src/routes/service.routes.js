@@ -1,7 +1,15 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { Service } from "../models/Service.js";
-import { verifyToken, requireRole } from "../middlewares/auth.middlewares.js";
+import { verifyToken, verifyRole } from "../middlewares/auth.middlewares.js";
+
+// Populate-এর জন্য User মডেল রেজিস্টার নিশ্চিত করা
+if (!mongoose.models.User) {
+  mongoose.model(
+    "User",
+    new mongoose.Schema({}, { strict: false, collection: "users" })
+  );
+}
 
 const router = Router();
 
@@ -22,7 +30,6 @@ router.get("/", async (req, res) => {
 
     const query = { isActive: true };
 
-    // Keyword Search
     if (typeof search === "string" && search.trim()) {
       const regex = new RegExp(search.trim(), "i");
       query.$or = [
@@ -34,17 +41,14 @@ router.get("/", async (req, res) => {
       ];
     }
 
-    // Category Filter
     if (typeof category === "string" && category.trim() && category !== "all") {
       query.category = category.trim();
     }
 
-    // Location Filter
     if (typeof location === "string" && location.trim()) {
       query.location = new RegExp(location.trim(), "i");
     }
 
-    // Price Range Filter
     if (minPrice || maxPrice) {
       const priceFilter = {};
       if (minPrice && !isNaN(Number(minPrice))) priceFilter.$gte = Number(minPrice);
@@ -54,12 +58,10 @@ router.get("/", async (req, res) => {
       }
     }
 
-    // Featured Filter
     if (featured === "true") {
       query.isFeatured = true;
     }
 
-    // Sorting
     let sortOption = { createdAt: -1 };
     if (sort === "price_asc") sortOption = { price: 1 };
     else if (sort === "price_desc") sortOption = { price: -1 };
@@ -71,7 +73,7 @@ router.get("/", async (req, res) => {
 
     const [services, total] = await Promise.all([
       Service.find(query)
-        .populate("vendor", "name businessName image email plan isPro")
+        .populate("vendor", "name businessName image email subscriptionPlan")
         .sort(sortOption)
         .skip(skip)
         .limit(limitNum),
@@ -98,13 +100,13 @@ router.get("/", async (req, res) => {
 router.get(
   "/my-services",
   verifyToken,
-  requireRole("vendor"),
+  verifyRole("vendor"),
   async (req, res) => {
     try {
       const user = req.user;
-      const services = await Service.find({ vendor: user._id }).sort({ createdAt: -1 });
+      const services = await Service.find({ vendor: user.id }).sort({ createdAt: -1 });
 
-      const isPro = user.plan === "pro" || user.isPro === true;
+      const isPro = user.subscriptionPlan === "pro";
       const maxFreeLimit = 3;
 
       res.json({
@@ -134,7 +136,7 @@ router.get("/:id", async (req, res) => {
 
     const service = await Service.findById(id).populate(
       "vendor",
-      "name businessName image email plan isPro"
+      "name businessName image email subscriptionPlan"
     );
 
     if (!service) {
@@ -152,15 +154,15 @@ router.get("/:id", async (req, res) => {
 router.post(
   "/",
   verifyToken,
-  requireRole("vendor"),
+  verifyRole("vendor"),
   async (req, res) => {
     try {
       const user = req.user;
-      const isPro = user.plan === "pro" || user.isPro === true;
+      const isPro = user.subscriptionPlan === "pro";
 
       // Free Vendor সর্বোচ্চ ৩টি সার্ভিস তৈরি করতে পারবে
       if (!isPro) {
-        const existingCount = await Service.countDocuments({ vendor: user._id });
+        const existingCount = await Service.countDocuments({ vendor: user.id });
         if (existingCount >= 3) {
           return res.status(403).json({
             success: false,
@@ -190,7 +192,7 @@ router.post(
         location: location.trim(),
         images: Array.isArray(images) ? images : [],
         features: Array.isArray(features) ? features : [],
-        vendor: user._id,
+        vendor: user.id,
         vendorName: user.businessName || user.name,
         vendorEmail: user.email,
       });
@@ -214,7 +216,7 @@ router.post(
 router.patch(
   "/:id",
   verifyToken,
-  requireRole("vendor", "admin"),
+  verifyRole("vendor", "admin"),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -229,7 +231,7 @@ router.patch(
 
       const user = req.user;
 
-      if (user.role === "vendor" && service.vendor.toString() !== user._id.toString()) {
+      if (user.role === "vendor" && service.vendor.toString() !== user.id) {
         return res.status(403).json({
           success: false,
           message: "Forbidden: You can only update your own services",
@@ -280,7 +282,7 @@ router.patch(
 router.delete(
   "/:id",
   verifyToken,
-  requireRole("vendor", "admin"),
+  verifyRole("vendor", "admin"),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -295,7 +297,7 @@ router.delete(
 
       const user = req.user;
 
-      if (user.role === "vendor" && service.vendor.toString() !== user._id.toString()) {
+      if (user.role === "vendor" && service.vendor.toString() !== user.id) {
         return res.status(403).json({
           success: false,
           message: "Forbidden: You can only delete your own services",
