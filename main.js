@@ -7,6 +7,7 @@ import userRoutes from "./src/routes/user.routes.js";
 import serviceRoutes from "./src/routes/service.routes.js";
 import bookingRoutes from "./src/routes/booking.routes.js";
 import paymentRoutes from "./src/routes/payment.routes.js";
+import adminRoutes from "./src/routes/admin.routes.js";
 dotenv.config();
 
 const app = express();
@@ -43,6 +44,8 @@ app.use("/api/services", serviceRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/admin", adminRoutes);
 
 // TODO (Next Steps): Routes এখানে যুক্ত হবে
 // app.use("/api/users", userRoutes);
