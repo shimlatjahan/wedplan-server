@@ -78,7 +78,7 @@ router.post(
   }
 );
 
-// ২. GET /api/bookings/my-bookings — Customer's own bookings
+
 router.get(
   "/my-bookings",
   verifyToken,
@@ -124,7 +124,7 @@ router.get(
   }
 );
 
-// ৪. GET /api/bookings — Admin view all bookings
+
 router.get(
   "/",
   verifyToken,
