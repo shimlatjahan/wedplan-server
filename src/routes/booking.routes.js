@@ -148,7 +148,7 @@ router.get(
   }
 );
 
-// ৫. PATCH /api/bookings/:id/status — Vendor Accept/Reject/Complete or Customer Cancel
+
 router.patch(
   "/:id/status",
   verifyToken,

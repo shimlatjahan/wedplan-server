@@ -47,12 +47,6 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/admin", adminRoutes);
 
-// TODO (Next Steps): Routes এখানে যুক্ত হবে
-// app.use("/api/users", userRoutes);
-// app.use("/api/services", serviceRoutes);
-// app.use("/api/bookings", bookingRoutes);
-// app.use("/api/payments", paymentRoutes);
-// app.use("/api/admin", adminRoutes);
 
 // 404 Handler
 app.use((req, res) => {
