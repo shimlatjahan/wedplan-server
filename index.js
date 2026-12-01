@@ -6,7 +6,7 @@ dotenv.config();
 
 const PORT = process.env.PORT || 5000;
 
-// লোকাল ডেভেলপমেন্টে সার্ভার চালু করার জন্য
+
 if (process.env.NODE_ENV !== "production") {
   connectDB()
     .then(() => {
