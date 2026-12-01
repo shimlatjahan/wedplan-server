@@ -30,7 +30,7 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Standard Middlewares (Stripe webhook রাউট Step 7-এ এর উপরে raw body সহ বসবে)
+
 app.use(express.json());
 app.use(cookieParser());
 
