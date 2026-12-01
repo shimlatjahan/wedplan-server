@@ -4,7 +4,7 @@ import { verifyToken, verifyRole } from "../middlewares/auth.middlewares.js";
 
 const router = express.Router();
 
-// লগইন করা ইউজারের ফ্রেশ ডেটা (রোল, সাবস্ক্রিপশন, ফোন, শহর ইত্যাদি)
+
 router.get("/me", verifyToken, async (req, res) => {
   try {
     const usersCollection = mongoose.connection.db.collection("users");
@@ -30,7 +30,7 @@ router.get("/me", verifyToken, async (req, res) => {
   }
 });
 
-// প্রোফাইল আপডেট হ্যান্ডলার (/me এবং /profile উভয় রাউটের জন্য)
+
 const updateProfileHandler = async (req, res) => {
   try {
     const { name, image, businessName, phone, city } = req.body;
